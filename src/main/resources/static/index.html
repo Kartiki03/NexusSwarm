@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusSwarm — Warehouse Management Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg:#0B0E14;
+  --surface:#12161F;
+  --surface-2:#171C28;
+  --surface-3:#1F2531;
+  --border:#2B3140;
+  --border-soft:#212734;
+  --text:#F1F4F9;
+  --text-dim:#A8B1C2;
+  --text-faint:#6D7688;
+  --amber:#F0A23C;
+  --amber-dim:#8A5A1E;
+  --cyan:#2CC1D9;
+  --violet:#9C86FF;
+  --green:#34D399;
+  --orange:#FB923C;
+  --red:#F87171;
+  --font-display:'Big Shoulders Display',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(0,0,0,0.35), 0 8px 20px -10px rgba(0,0,0,0.55);
+  --shadow-md:0 14px 32px -8px rgba(0,0,0,0.6);
+  --shadow-lg:0 28px 64px -16px rgba(0,0,0,0.7);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:var(--amber);color:#FFFFFF;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+ul{list-style:none;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:8px;}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+}
+
+/* faint blueprint grid texture + ambient glow behind everything */
+.grid-tex{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text-faint) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text-faint) 10%, transparent) 1px, transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 30% 10%, #000 0%, transparent 72%);
+  mask-image:radial-gradient(ellipse 80% 60% at 30% 10%, #000 0%, transparent 72%);
+  opacity:.55;
+}
+.grid-tex::before,.grid-tex::after{
+  content:'';position:absolute;border-radius:50%;filter:blur(70px);
+}
+.grid-tex::before{
+  width:520px;height:520px;top:-160px;right:-120px;
+  background:color-mix(in srgb, var(--amber) 26%, transparent);
+}
+.grid-tex::after{
+  width:460px;height:460px;bottom:-180px;left:-100px;
+  background:color-mix(in srgb, var(--cyan) 22%, transparent);
+}
+
+/* ============ LOGIN SCREEN ============ */
+#login{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  padding:30px 56px 44px;
+}
+@media (max-width:640px){ #login{ padding:22px 20px 30px; } }
+
+.login-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.login-topbar .brandmark{margin-bottom:0;}
+
+.role-pills{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.summary-box{
+  background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px;
+  padding:14px 16px;margin:0 0 18px;
+}
+.rp-label{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint);margin-right:2px;}
+.role-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px 8px 8px;border-radius:30px;
+  background:var(--surface);border:1px solid var(--border);
+  font-size:13px;font-weight:600;color:var(--text);
+  box-shadow:var(--shadow);
+  transition:border-color .15s ease, background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.role-pill:hover{border-color:var(--role-c);background:var(--surface-2);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.role-pill .rp-ic{
+  width:22px;height:22px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:10px;font-weight:700;
+  background:color-mix(in srgb, var(--role-c) 20%, transparent);color:var(--role-c);
+  border:1px solid color-mix(in srgb, var(--role-c) 45%, transparent);
+}
+
+.login-hero{
+  flex:1;display:grid;grid-template-columns:1.05fr 1fr;gap:64px;align-items:center;
+  margin-top:8vh;
+}
+@media (max-width:900px){ .login-hero{grid-template-columns:1fr;gap:32px;margin-top:36px;} }
+
+.login-hero-copy{max-width:480px;order:2;}
+.hero-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;color:var(--text-faint);margin-bottom:16px;}
+
+.login-hero-viz{
+  order:1;
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;
+  padding:26px 28px;box-shadow:var(--shadow-lg);
+  position:relative;
+}
+.viz-livebadge{
+  position:absolute;top:26px;right:28px;display:flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--green);
+}
+.viz-livebadge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.8s ease infinite;}
+
+.login-note{color:var(--text-faint);font-size:11px;margin-top:30px;display:block;text-align:center;}
+
+.brandmark{display:flex;align-items:center;gap:10px;margin-bottom:48px;}
+.brandmark .logo-mark{
+  width:28px;height:28px;border-radius:8px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--amber) 16%, transparent);
+  border:1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  color:var(--amber);
+}
+.brandmark span{font-family:var(--font-mono);font-size:13px;letter-spacing:.18em;color:var(--text-dim);text-transform:uppercase;}
+
+.login-title{
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:clamp(38px,5vw,58px);
+  line-height:0.95;
+  letter-spacing:-0.01em;
+  text-transform:uppercase;
+}
+.login-title em{font-style:normal;color:var(--amber);}
+.login-sub{color:var(--text-dim);font-size:15px;margin-top:16px;max-width:460px;line-height:1.6;}
+
+.hero-tag{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:.1em;margin-bottom:16px;}
+.hero-tag b{color:var(--cyan);}
+.hero-caption{margin-top:20px;text-align:left;color:var(--text-dim);font-size:13px;line-height:1.6;}
+.hero-caption b{color:var(--text);}
+.about-list{display:flex;flex-direction:column;gap:10px;}
+.about-list li{
+  position:relative;padding-left:16px;font-size:13px;color:var(--text-dim);line-height:1.5;
+}
+.about-list li::before{
+  content:'';position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;
+  background:var(--text-faint);
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* ============ APP SHELL ============ */
+#app{display:none;position:relative;z-index:1;min-height:100vh;grid-template-columns:236px 1fr;}
+#app.active{display:grid;}
+@media (max-width:860px){ #app{grid-template-columns:1fr;} .sidebar{display:none;} .sidebar.open{display:flex;position:fixed;z-index:50;height:100vh;} }
+
+.sidebar{
+  border-right:1px solid var(--border-soft);
+  background:var(--surface);
+  display:flex;flex-direction:column;
+  padding:20px 14px;
+  box-shadow:2px 0 20px -6px rgba(0,0,0,0.5);
+  position:relative;z-index:2;
+}
+.sidebar .brandmark{margin-bottom:28px;padding-left:6px;}
+.nav-group-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);padding:14px 10px 8px;}
+.navitem{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:8px;
+  color:var(--text-dim);font-size:14px;font-weight:500;
+  border:1px solid transparent;position:relative;
+  transition:background .15s ease, color .15s ease;
+  margin-bottom:2px;
+  cursor:pointer;
+}
+.navitem .ic{
+  width:26px;height:26px;flex:none;text-align:center;line-height:24px;
+  font-family:var(--font-mono);font-size:12.5px;color:var(--text-faint);
+  background:var(--surface-2);border:1px solid var(--border-soft);border-radius:7px;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.navitem:hover{background:var(--surface-2);color:var(--text);}
+.navitem.active{background:var(--surface-2);color:var(--text);border-color:var(--border);box-shadow:var(--shadow);}
+.navitem.active::before{
+  content:'';position:absolute;left:-14px;top:50%;transform:translateY(-50%);
+  width:3px;height:18px;border-radius:3px;background:var(--amber);
+}
+.navitem.active .ic{color:var(--amber);background:color-mix(in srgb, var(--amber) 16%, transparent);border-color:color-mix(in srgb, var(--amber) 40%, transparent);}
+.sidebar-foot{margin-top:auto;padding:14px 10px;border-top:1px solid var(--border-soft);}
+.sidebar-foot small{color:var(--text-faint);font-size:10.5px;font-family:var(--font-mono);display:block;line-height:1.6;}
+
+.main{display:flex;flex-direction:column;min-width:0;}
+.topbar{
+  height:64px;flex:none;
+  display:flex;align-items:center;gap:16px;
+  padding:0 26px;border-bottom:1px solid var(--border-soft);
+  background:rgba(18,22,31,0.78);backdrop-filter:blur(6px);
+  position:sticky;top:0;z-index:10;
+  box-shadow:0 4px 16px -4px rgba(0,0,0,0.45);
+}
+.hbtn{display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;width:36px;height:36px;color:var(--text-dim);align-items:center;justify-content:center;}
+@media (max-width:860px){ .hbtn{display:flex;} }
+.searchbar{
+  flex:1;max-width:380px;display:flex;align-items:center;gap:8px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  padding:9px 12px;color:var(--text-faint);font-size:13px;
+}
+.searchbar input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%;font-family:inherit;}
+.searchbar input::placeholder{color:var(--text-faint);}
+.topbar .spacer{flex:1;}
+.demo-badge{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;color:var(--amber);
+  border:1px solid var(--amber-dim);background:color-mix(in srgb, var(--amber) 10%, transparent);
+  padding:5px 10px;border-radius:20px;white-space:nowrap;
+}
+.livepill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+.livepill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.8s ease infinite;}
+.role-switch{position:relative;}
+.role-btn{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:6px 8px 6px 8px;transition:box-shadow .15s ease, border-color .15s ease;
+}
+.role-btn:hover{box-shadow:var(--shadow);border-color:var(--text-faint);}
+.role-btn .avatar{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:11.5px;font-weight:600;
+  background:color-mix(in srgb, var(--role-c) 22%, transparent);
+  color:var(--role-c);border:1px solid color-mix(in srgb, var(--role-c) 50%, transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--role-c) 14%, transparent);
+}
+.role-btn .rn{font-size:12.5px;color:var(--text);line-height:1.2;text-align:left;}
+.role-btn .rn small{display:block;color:var(--text-faint);font-size:10.5px;}
+.role-menu{
+  position:absolute;top:calc(100% + 8px);right:0;width:220px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+  padding:8px;display:none;box-shadow:var(--shadow-md);z-index:20;
+}
+.role-menu.open{display:block;}
+.role-menu button{
+  width:100%;text-align:left;padding:9px 10px;border-radius:7px;background:none;border:none;
+  color:var(--text-dim);font-size:13px;display:flex;align-items:center;gap:8px;
+}
+.role-menu button:hover{background:var(--surface-3);color:var(--text);}
+.role-menu hr{border:none;border-top:1px solid var(--border-soft);margin:6px 0;}
+
+.view{padding:28px 30px 60px;animation:fadeUp .35s ease both;}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.view-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);margin-bottom:6px;}
+.view-title{font-family:var(--font-display);font-weight:800;font-size:32px;text-transform:uppercase;letter-spacing:-0.01em;}
+.view-desc{color:var(--text-dim);font-size:13.5px;margin-top:4px;max-width:560px;}
+
+/* ============ COMPONENTS ============ */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  transition:all .15s ease;
+}
+.btn:hover{border-color:var(--text-faint);box-shadow:var(--shadow);}
+.btn.primary{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--amber) 100%, white 8%), var(--amber));
+  color:#181206;border-color:var(--amber);
+  box-shadow:0 6px 16px -6px color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.btn.primary:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 10px 20px -6px color-mix(in srgb, var(--amber) 60%, transparent);}
+.btn.ghost{background:none;}
+.btn.ghost:hover{background:var(--surface-2);}
+.btn.danger{background:color-mix(in srgb, var(--red) 16%, transparent);border-color:color-mix(in srgb, var(--red) 40%, transparent);color:var(--red);}
+.btn.danger:hover{background:color-mix(in srgb, var(--red) 26%, transparent);}
+
+.brand-summary{
+  max-width:460px;
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  padding:18px 20px;
+  margin:0 0 24px;
+  background:var(--surface);
+  border:1px solid var(--border-soft);
+  border-left:3px solid var(--amber);
+  border-radius:var(--radius);
+  text-align:left;
+}
+.bs-logo{
+  flex:none;width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--amber) 16%, transparent);
+  border:1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  color:var(--amber);
+}
+.bs-text h3{font-family:var(--font-display);font-weight:700;font-size:16px;letter-spacing:.01em;color:var(--text);margin-bottom:6px;}
+.bs-text p{font-size:13px;line-height:1.65;color:var(--text-dim);}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:26px;}
+@media (max-width:1100px){ .kpi-grid{grid-template-columns:repeat(2,1fr);} }
+@media (max-width:560px){ .kpi-grid{grid-template-columns:1fr;} }
+.kpi{
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);
+  padding:18px 20px;border-left:3px solid var(--kc,var(--amber));position:relative;overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .18s ease, box-shadow .18s ease;
+}
+.kpi::after{
+  content:'';position:absolute;top:-30px;right:-30px;width:90px;height:90px;border-radius:50%;
+  background:color-mix(in srgb, var(--kc,var(--amber)) 16%, transparent);filter:blur(2px);
+}
+.kpi:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);}
+.kpi .kicon{
+  position:relative;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:13px;margin-bottom:10px;
+  background:color-mix(in srgb, var(--kc,var(--amber)) 18%, transparent);
+  border:1px solid color-mix(in srgb, var(--kc,var(--amber)) 42%, transparent);
+  color:var(--kc,var(--amber));
+}
+.kpi .klabel{position:relative;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);}
+.kpi .kval{position:relative;font-family:var(--font-display);font-size:34px;font-weight:700;margin-top:6px;}
+.kpi .kdelta{position:relative;font-size:12px;margin-top:6px;color:var(--text-dim);}
+.kpi .kdelta.up{color:var(--green);}
+.kpi .kdelta.down{color:var(--red);}
+
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);transition:box-shadow .18s ease, transform .18s ease;}
+.card:hover{box-shadow:var(--shadow-md);}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-head h3{font-size:14.5px;font-weight:600;}
+.card-head .hint{font-size:11.5px;color:var(--text-faint);font-family:var(--font-mono);}
+
+.dash-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;}
+@media (max-width:980px){ .dash-grid{grid-template-columns:1fr;} }
+
+.bars{display:flex;align-items:flex-end;gap:10px;height:160px;padding-top:10px;}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:flex-end;}
+.bars .b .fill{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg, var(--cyan), color-mix(in srgb, var(--cyan) 40%, transparent));transition:height 0.4s ease;}
+.bars .b .lbl{font-family:var(--font-mono);font-size:10px;color:var(--text-faint);}
+
+.activity{display:flex;flex-direction:column;gap:0;}
+.activity li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border-soft);}
+.activity li:last-child{border-bottom:none;}
+.activity .adot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none;background:var(--ac,var(--text-faint));}
+.activity .atext{font-size:13px;color:var(--text-dim);line-height:1.5;}
+.activity .atext b{color:var(--text);font-weight:600;}
+.activity .atime{font-family:var(--font-mono);font-size:10.5px;color:var(--text-faint);white-space:nowrap;margin-left:auto;}
+
+.alert-list{display:flex;flex-direction:column;gap:10px;}
+.alert-row{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+}
+.alert-row .az{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);background:var(--surface-3);padding:3px 7px;border-radius:5px;}
+.alert-row .an{flex:1;font-size:13px;}
+.alert-row .an small{display:block;color:var(--text-faint);font-size:11px;}
+.alert-row .aq{font-family:var(--font-mono);font-size:12.5px;color:var(--red);font-weight:600;}
+
+/* table */
+.table-wrap{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{
+  text-align:left;padding:12px 16px;background:var(--surface-2);
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);
+  border-bottom:1px solid var(--border);
+}
+tbody td{padding:13px 16px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr{transition:background .12s ease;}
+tbody tr:hover{background:var(--surface-2);}
+td.strong{color:var(--text);font-weight:600;}
+td.mono{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--font-mono);letter-spacing:.02em;}
+.badge.ok,.badge.OK{background:color-mix(in srgb, var(--green) 14%, transparent);color:var(--green);border:1px solid color-mix(in srgb, var(--green) 35%, transparent);}
+.badge.low,.badge.LOW{background:color-mix(in srgb, var(--orange) 14%, transparent);color:var(--orange);border:1px solid color-mix(in srgb, var(--orange) 35%, transparent);}
+.badge.crit,.badge.CRIT{background:color-mix(in srgb, var(--red) 14%, transparent);color:var(--red);border:1px solid color-mix(in srgb, var(--red) 35%, transparent);}
+.badge.role-admin,.badge.role-ADMIN{background:color-mix(in srgb, var(--amber) 14%, transparent);color:var(--amber);border:1px solid color-mix(in srgb, var(--amber) 35%, transparent);}
+.badge.role-manager,.badge.role-MANAGER{background:color-mix(in srgb, var(--cyan) 14%, transparent);color:var(--cyan);border:1px solid color-mix(in srgb, var(--cyan) 35%, transparent);}
+.badge.role-staff,.badge.role-STAFF{background:color-mix(in srgb, var(--violet) 14%, transparent);color:var(--violet);border:1px solid color-mix(in srgb, var(--violet) 35%, transparent);}
+
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.chip{
+  padding:7px 14px;border-radius:20px;font-size:12.5px;color:var(--text-dim);
+  background:var(--surface);border:1px solid var(--border);cursor:pointer;
+}
+.chip.active{background:var(--surface-3);color:var(--text);border-color:var(--text-faint);}
+.filter-row .grow{flex:1;}
+.mini-search{
+  display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:8px 12px;min-width:220px;
+}
+.mini-search input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%;font-family:inherit;}
+.mini-search input::placeholder{color:var(--text-faint);}
+
+/* order pipeline */
+.pipeline{display:flex;align-items:center;gap:0;}
+.pipeline .step{display:flex;align-items:center;gap:6px;}
+.pipeline .pdot{width:9px;height:9px;border-radius:50%;background:var(--border);border:1px solid var(--text-faint);}
+.pipeline .pdot.done{background:var(--cyan);border-color:var(--cyan);}
+.pipeline .plabel{font-size:10.5px;color:var(--text-faint);font-family:var(--font-mono);}
+.pipeline .pdot.done + .plabel{color:var(--text-dim);}
+.pipeline .pline{width:22px;height:1px;background:var(--border);margin:0 4px;}
+.pipeline .pline.done{background:var(--cyan);}
+
+/* task board */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media (max-width:860px){ .board{grid-template-columns:1fr;} }
+.col-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 4px;}
+.col-head h4{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);}
+.col-head .count{font-family:var(--font-mono);font-size:11px;background:var(--surface-3);padding:2px 8px;border-radius:10px;color:var(--text-dim);}
+.taskcol{background:var(--surface-2);border:1px solid var(--border-soft);border-radius:var(--radius);padding:12px;min-height:120px;display:flex;flex-direction:column;gap:10px;}
+.taskcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px 14px;
+  cursor:pointer;transition:transform .15s ease, border-color .15s ease;border-left:3px solid var(--pc,var(--text-faint));
+  box-shadow:var(--shadow);
+}
+.taskcard:hover{transform:translateY(-2px);border-color:var(--text-faint);}
+.taskcard .ttitle{font-size:13px;font-weight:600;margin-bottom:6px;}
+.taskcard .tmeta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-faint);}
+.taskcard .tzone{font-family:var(--font-mono);background:var(--surface-3);padding:2px 7px;border-radius:5px;}
+.taskcard .thint{margin-top:8px;font-size:10.5px;color:var(--text-faint);font-style:normal;}
+
+/* warehouse map */
+.map-shell{display:grid;grid-template-columns:1fr 320px;gap:16px;}
+@media (max-width:940px){ .map-shell{grid-template-columns:1fr;} }
+.floor{
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);
+  padding:22px;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;box-shadow:var(--shadow);
+}
+.floor-zones{display:flex;flex-direction:column;gap:10px;}
+.zone-row{
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);
+  padding:14px 16px;box-shadow:var(--shadow);
+}
+.zone-row-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.zone-row-head .zname{font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--text);}
+.zone-row-head .zsub{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);}
+.zone-row-head .zflag{margin-left:auto;font-size:10.5px;font-family:var(--font-mono);padding:3px 9px;border-radius:20px;}
+.zone-row-head .zflag.clear{color:var(--green);background:color-mix(in srgb, var(--green) 12%, transparent);border:1px solid color-mix(in srgb, var(--green) 30%, transparent);}
+.zone-row-head .zflag.warn{color:var(--red);background:color-mix(in srgb, var(--red) 10%, transparent);border:1px solid color-mix(in srgb, var(--red) 30%, transparent);}
+.zone-cells{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;}
+.rackcell{
+  aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:10px;color:var(--text-faint);
+  background:var(--surface-3);border:1px solid var(--border-soft);
+  transition:transform .12s ease;cursor:pointer;
+}
+.rackcell:hover{transform:scale(1.12);z-index:2;position:relative;}
+.rackcell.ok{background:color-mix(in srgb, var(--green) 18%, transparent);border-color:color-mix(in srgb, var(--green) 45%, transparent);color:var(--green);}
+.rackcell.low{background:color-mix(in srgb, var(--orange) 20%, transparent);border-color:color-mix(in srgb, var(--orange) 48%, transparent);color:var(--orange);}
+.rackcell.crit{background:color-mix(in srgb, var(--red) 20%, transparent);border-color:color-mix(in srgb, var(--red) 55%, transparent);color:var(--red);}
+.rackcell.empty{opacity:0.35;}
+.rackcell.selected{outline:2px solid var(--amber);}
+.legend{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;}
+.legend .li{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text-dim);}
+.legend .sw{width:10px;height:10px;border-radius:3px;}
+
+.detail-panel{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);}
+.detail-panel .dzone{font-family:var(--font-mono);font-size:22px;color:var(--amber);font-weight:600;}
+.detail-panel .dname{font-size:14px;margin-top:10px;font-weight:600;}
+.detail-panel .drow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border-soft);font-size:12.5px;color:var(--text-dim);}
+.detail-panel .drow b{color:var(--text);}
+.empty-state{color:var(--text-faint);font-size:13px;text-align:center;padding:40px 10px;}
+
+/* reports */
+.report-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+@media (max-width:900px){ .report-grid{grid-template-columns:1fr;} }
+.donut{width:120px;height:120px;border-radius:50%;flex:none;
+  background:conic-gradient(var(--green) 0 62%, var(--orange) 62% 84%, var(--red) 84% 100%);
+  display:flex;align-items:center;justify-content:center;position:relative;}
+.donut::after{content:'';position:absolute;inset:14px;background:var(--surface);border-radius:50%;}
+.donut span{position:relative;z-index:1;font-family:var(--font-mono);font-size:18px;font-weight:600;}
+
+/* toast */
+#toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface-3);border:1px solid var(--border);color:var(--text);
+  padding:12px 20px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;
+  transition:all .25s ease;z-index:100;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow-lg);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast .tdot{width:7px;height:7px;border-radius:50%;background:var(--green);}
+
+.locked-note{display:flex;align-items:center;gap:10px;color:var(--text-faint);font-size:13px;padding:60px 20px;justify-content:center;text-align:center;flex-direction:column;}
+.locked-note .lic{font-size:26px;}
+
+/* ============ MODAL ============ */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:90;padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  width:100%;max-width:480px;padding:26px 28px;box-shadow:var(--shadow-lg);position:relative;
+  animation:fadeUp .25s ease both;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.modal-head h3{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;}
+.modal-close{background:none;border:none;color:var(--text-faint);font-size:18px;cursor:pointer;}
+.modal-close:hover{color:var(--text);}
+.form-group{margin-bottom:14px;display:flex;flex-direction:column;gap:6px;}
+.form-group label{font-size:11.5px;font-family:var(--font-mono);color:var(--text-faint);text-transform:uppercase;letter-spacing:.06em;}
+.form-group input, .form-group select{
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  padding:9px 12px;border-radius:8px;font-size:13.5px;font-family:inherit;outline:none;
+}
+.form-group input:focus, .form-group select:focus{border-color:var(--amber);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:22px;}
+</style>
+</head>
+<body>
+
+<div class="grid-tex"></div>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="login">
+  <div class="login-topbar">
+    <div class="brandmark"><span class="logo-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="4.5" r="2.2" fill="currentColor"/><circle cx="4.5" cy="16" r="2.2" fill="currentColor"/><circle cx="19.5" cy="16" r="2.2" fill="currentColor"/><circle cx="12" cy="13" r="2.4" fill="currentColor"/><path d="M12 6.7V10.6M6.2 14.7L10.1 12.3M17.8 14.7L13.9 12.3M4.5 16H19.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></span><span>NexusSwarm · Warehouse OS</span></div>
+
+    <div class="role-pills">
+      <span class="rp-label">Demo sign-in</span>
+      <button class="role-pill" style="--role-c:var(--amber)" onclick="login('admin')"><span class="rp-ic">AD</span><span>Admin</span></button>
+      <button class="role-pill" style="--role-c:var(--cyan)" onclick="login('manager')"><span class="rp-ic">MG</span><span>Manager</span></button>
+      <button class="role-pill" style="--role-c:var(--violet)" onclick="login('staff')"><span class="rp-ic">ST</span><span>Staff</span></button>
+    </div>
+  </div>
+
+  <div class="login-hero">
+    <div class="login-hero-copy">
+      <div class="hero-eyebrow">WAREHOUSE OS · FULL STACK</div>
+      <h1 class="login-title">Run the floor.<br>Not the<em> spreadsheet.</em></h1>
+      <p class="login-sub">One portal for inventory, orders, tasks and reporting — with role-based access for Admins, Managers and Staff. Pick a role in the top right to preview the portal.</p>
+    </div>
+
+    <div class="login-hero-viz">
+      <span class="viz-livebadge"><span class="dot"></span>LIVE</span>
+      <div class="bs-logo" style="margin-bottom:16px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="4.5" r="2.2" fill="currentColor"/>
+          <circle cx="4.5" cy="16" r="2.2" fill="currentColor"/>
+          <circle cx="19.5" cy="16" r="2.2" fill="currentColor"/>
+          <circle cx="12" cy="13" r="2.4" fill="currentColor"/>
+          <path d="M12 6.7V10.6M6.2 14.7L10.1 12.3M17.8 14.7L13.9 12.3M4.5 16H19.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="hero-tag" style="margin-bottom:8px;">ABOUT</div>
+      <h3 style="font-family:var(--font-display);font-weight:700;font-size:17px;margin-bottom:10px;">NexusSwarm</h3>
+      <div class="summary-box">
+        <p class="hero-caption" style="margin:0;">An autonomous warehouse management platform that brings inventory, orders, tasks and floor operations into one live view — with role-based access for Admins, Managers and Staff.</p>
+      </div>
+
+      <ul class="about-list" style="margin-top:20px;">
+        <li>Real-time inventory across every zone</li>
+        <li>Order tracking from placement to dispatch</li>
+        <li>Task assignment for floor teams</li>
+        <li>Role-based dashboards, per user type</li>
+      </ul>
+    </div>
+  </div>
+
+  <small class="login-note">Connected to Spring Boot REST backend with MySQL persistence.</small>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brandmark"><span class="logo-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="4.5" r="2.2" fill="currentColor"/><circle cx="4.5" cy="16" r="2.2" fill="currentColor"/><circle cx="19.5" cy="16" r="2.2" fill="currentColor"/><circle cx="12" cy="13" r="2.4" fill="currentColor"/><path d="M12 6.7V10.6M6.2 14.7L10.1 12.3M17.8 14.7L13.9 12.3M4.5 16H19.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></span><span>NexusSwarm</span></div>
+
+    <div class="nav-group-label">Operate</div>
+    <a class="navitem" data-view="dashboard" data-roles="admin,manager,staff"><span class="ic">◧</span><span>Dashboard</span></a>
+    <a class="navitem" data-view="inventory" data-roles="admin,manager,staff"><span class="ic">▤</span><span>Inventory</span></a>
+    <a class="navitem" data-view="orders" data-roles="admin,manager"><span class="ic">▥</span><span>Orders</span></a>
+    <a class="navitem" data-view="tasks" data-roles="admin,manager,staff"><span class="ic">☑</span><span>Tasks</span></a>
+    <a class="navitem" data-view="map" data-roles="admin,manager,staff"><span class="ic">⛶</span><span>Warehouse Map</span></a>
+
+    <div class="nav-group-label">Insights</div>
+    <a class="navitem" data-view="reports" data-roles="admin,manager"><span class="ic">▲</span><span>Reports</span></a>
+    <a class="navitem" data-view="users" data-roles="admin"><span class="ic">◎</span><span>Users &amp; Roles</span></a>
+
+    <div class="sidebar-foot">
+      <small>NEXUSSWARM v1.0<br>Java 17 · Spring Boot<br>Hibernate/JPA · MySQL</small>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hbtn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div class="searchbar">🔍<input id="globalSearch" placeholder="Search SKU, order id, or zone…" oninput="handleGlobalSearch(this.value)"></div>
+      <div class="spacer"></div>
+      <div class="livepill"><span class="dot"></span><span>Floor sync active</span></div>
+      <div class="demo-badge" id="backendBadge">MYSQL CONNECTED</div>
+      <div class="role-switch">
+        <button class="role-btn" style="--role-c:var(--amber)" id="roleBtn" onclick="toggleRoleMenu()">
+          <span class="avatar" id="roleAvatar">AD</span>
+          <span class="rn" id="roleName">Alex Devon<small>Admin</small></span>
+        </button>
+        <div class="role-menu" id="roleMenu">
+          <button onclick="login('admin')">🟠 View as Admin</button>
+          <button onclick="login('manager')">🔵 View as Manager</button>
+          <button onclick="login('staff')">🟣 View as Staff</button>
+          <hr>
+          <button onclick="logout()">↩ Sign out</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewport"></div>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<!-- SKU Modal -->
+<div class="modal-overlay" id="skuModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="skuModalTitle">Add New SKU</h3>
+      <button class="modal-close" onclick="closeModal('skuModal')">&times;</button>
+    </div>
+    <form id="skuForm" onsubmit="handleSkuSubmit(event)">
+      <input type="hidden" id="skuId">
+      <div class="form-row">
+        <div class="form-group">
+          <label>SKU Code</label>
+          <input type="text" id="skuCode" placeholder="e.g. NX-5020" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" id="skuCategory" placeholder="e.g. Electronics" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Item Name</label>
+        <input type="text" id="skuName" placeholder="e.g. Industrial Sensor 5V" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Zone</label>
+          <input type="text" id="skuZone" placeholder="e.g. A2" required>
+        </div>
+        <div class="form-group">
+          <label>Rack</label>
+          <input type="text" id="skuRack" placeholder="e.g. R12" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quantity on Hand</label>
+          <input type="number" id="skuQty" placeholder="0" min="0" required>
+        </div>
+        <div class="form-group">
+          <label>Reorder Threshold</label>
+          <input type="number" id="skuReorder" placeholder="100" min="1" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Unit Price (₹)</label>
+        <input type="number" id="skuPrice" placeholder="450.00" step="0.01" min="0">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal('skuModal')">Cancel</button>
+        <button type="submit" class="btn primary">Save SKU</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Order Modal -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Create New Order</h3>
+      <button class="modal-close" onclick="closeModal('orderModal')">&times;</button>
+    </div>
+    <form id="orderForm" onsubmit="handleOrderSubmit(event)">
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input type="text" id="orderCustomer" placeholder="e.g. Apex Logistics Ltd" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Items Count</label>
+          <input type="number" id="orderItems" placeholder="5" min="1" required>
+        </div>
+        <div class="form-group">
+          <label>Total Value</label>
+          <input type="text" id="orderValue" placeholder="e.g. ₹24,500" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Target Delivery / ETA</label>
+        <input type="text" id="orderEta" placeholder="e.g. Today, 5:30pm" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal('orderModal')">Cancel</button>
+        <button type="submit" class="btn primary">Create Order</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Assign Floor Task</h3>
+      <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+    </div>
+    <form id="taskForm" onsubmit="handleTaskSubmit(event)">
+      <div class="form-group">
+        <label>Task Description</label>
+        <input type="text" id="taskTitle" placeholder="e.g. Pick ORD-8849 (5 items)" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Target Zone</label>
+          <input type="text" id="taskZone" placeholder="e.g. B3" required>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="taskPriority">
+            <option value="HIGH">High Priority</option>
+            <option value="MED" selected>Medium Priority</option>
+            <option value="LOW">Low Priority</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Assign To</label>
+        <select id="taskAssignee">
+          <option value="Jordan Cole">Jordan Cole (Staff)</option>
+          <option value="Sam Ruiz">Sam Ruiz (Staff)</option>
+          <option value="Priya Nair">Priya Nair (Manager)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal('taskModal')">Cancel</button>
+        <button type="submit" class="btn primary">Assign Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="userModalTitle">Invite Team Member</h3>
+      <button class="modal-close" onclick="closeModal('userModal')">&times;</button>
+    </div>
+    <form id="userForm" onsubmit="handleUserSubmit(event)">
+      <input type="hidden" id="userId">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="userName" placeholder="e.g. Maya Lin" required>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="userEmail" placeholder="e.g. maya.lin@nexusswarm.io" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Role</label>
+          <select id="userRole">
+            <option value="ADMIN">Admin</option>
+            <option value="MANAGER">Manager</option>
+            <option value="STAFF" selected>Staff</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="userStatus">
+            <option value="ACTIVE" selected>Active</option>
+            <option value="INVITED">Invited</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal('userModal')">Cancel</button>
+        <button type="submit" class="btn primary">Save User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"><span class="tdot"></span><span id="toastMsg"></span></div>
+
+<script>
+/* ============================================================
+   DATA STATE & REST API INTEGRATION
+   ============================================================ */
+const API_BASE = '/api';
+
+const USERS_META = {
+  admin:   {name:'Alex Devon',   initials:'AD', role:'admin',   color:'var(--amber)', title:'Admin'},
+  manager: {name:'Priya Nair',   initials:'MG', role:'manager', color:'var(--cyan)',  title:'Manager'},
+  staff:   {name:'Jordan Cole',  initials:'ST', role:'staff',   color:'var(--violet)',title:'Staff'}
+};
+
+let state = {
+  summary: { totalSkus: 10, openOrders: 4, lowStockAlerts: 4, staffOnFloor: 5 },
+  inventory: [],
+  orders: [],
+  tasks: [],
+  activities: [],
+  users: [],
+  racks: [],
+  reports: null
+};
+
+const STAGES = ['Placed','Picking','Packed','Ready','Dispatched'];
+
+/* API Call Helper */
+async function api(path, options = {}) {
+  try {
+    const res = await fetch(API_BASE + path, {
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+      ...options
+    });
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(err || `API error ${res.status}`);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  } catch (err) {
+    console.warn(`API call failed for ${path}:`, err.message);
+    throw err;
+  }
+}
+
+/* Refresh state from backend */
+async function fetchAllData() {
+  try {
+    const [summary, inventory, orders, tasks, activities, users, racks, reports] = await Promise.all([
+      api('/dashboard/summary').catch(()=>null),
+      api('/inventory').catch(()=>[]),
+      api('/orders').catch(()=>[]),
+      api('/tasks').catch(()=>[]),
+      api('/activities').catch(()=>[]),
+      api('/users').catch(()=>[]),
+      api('/warehouse/floor').catch(()=>[]),
+      api('/reports/analytics').catch(()=>null)
+    ]);
+
+    if (summary) state.summary = summary;
+    if (inventory) state.inventory = inventory;
+    if (orders) state.orders = orders;
+    if (tasks) state.tasks = tasks;
+    if (activities) state.activities = activities;
+    if (users) state.users = users;
+    if (racks) state.racks = racks;
+    if (reports) state.reports = reports;
+  } catch (e) {
+    console.error('Data refresh error:', e);
+  }
+}
+
+/* ============================================================
+   AUTH / ROLE STATE
+   ============================================================ */
+let currentRole = null;
+let currentView = null;
+
+function login(role){
+  currentRole = role;
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').classList.add('active');
+  const u = USERS_META[role] || {name:'User', initials:'US', role, color:'var(--amber)', title:role};
+  document.getElementById('roleAvatar').textContent = u.initials;
+  document.getElementById('roleAvatar').parentElement.style.setProperty('--role-c', u.color);
+  document.getElementById('roleName').innerHTML = u.name + '<small>'+u.title+'</small>';
+  document.getElementById('roleMenu').classList.remove('open');
+  applyRoleNav();
+  const firstVisible = document.querySelector('.navitem[data-roles*="'+role+'"]');
+  navigate(firstVisible ? firstVisible.dataset.view : 'dashboard');
+  showToast('Signed in as ' + u.title);
+}
+
+function logout(){
+  currentRole=null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('login').style.display='grid';
+}
+
+function toggleRoleMenu(){ document.getElementById('roleMenu').classList.toggle('open'); }
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.role-switch')) document.getElementById('roleMenu').classList.remove('open');
+});
+
+function applyRoleNav(){
+  document.querySelectorAll('.navitem').forEach(item=>{
+    const roles = item.dataset.roles.split(',');
+    item.style.display = roles.includes(currentRole) ? 'flex' : 'none';
+  });
+}
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click', ()=>navigate(item.dataset.view));
+});
+
+async function navigate(view){
+  currentView = view;
+  document.querySelectorAll('.navitem').forEach(i=>i.classList.toggle('active', i.dataset.view===view));
+  document.getElementById('sidebar').classList.remove('open');
+  
+  await fetchAllData();
+  
+  const vp = document.getElementById('viewport');
+  vp.innerHTML = RENDER[view] ? RENDER[view]() : '';
+  vp.querySelector('.view')?.classList.add('active');
+  
+  if(view==='dashboard') paintBars();
+  if(view==='map') initMap();
+  if(view==='tasks') initTasks();
+  if(view==='inventory') initInventoryFilters();
+  if(view==='reports') paintReportCharts();
+}
+
+function guard(roles, builder){
+  return function(){
+    if(!roles.includes(currentRole)){
+      return `<div class="view"><div class="locked-note"><div class="lic">🔒</div>This area isn't part of the ${USERS_META[currentRole]?.title || currentRole} role.<br>Switch role from the top-right menu to preview it.</div></div>`;
+    }
+    return builder();
+  }
+}
+
+/* ============================================================
+   VIEW: DASHBOARD
+   ============================================================ */
+function renderDashboard(){
+  const s = state.summary || {};
+  const lowItems = state.inventory.filter(i => (i.status+'').toLowerCase() !== 'ok');
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Overview</div>
+        <div class="view-title">Dashboard</div>
+        <div class="view-desc">Live snapshot of stock health, order flow and floor activity across the warehouse.</div>
+      </div>
+      <button class="btn primary" onclick="exportSummary()">⭳ Export summary</button>
+    </div>
+
+    <div class="brand-summary">
+      <div class="bs-logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="4.5" r="2.2" fill="currentColor"/>
+          <circle cx="4.5" cy="16" r="2.2" fill="currentColor"/>
+          <circle cx="19.5" cy="16" r="2.2" fill="currentColor"/>
+          <circle cx="12" cy="13" r="2.4" fill="currentColor"/>
+          <path d="M12 6.7V10.6M6.2 14.7L10.1 12.3M17.8 14.7L13.9 12.3M4.5 16H19.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="bs-text">
+        <h3>NexusSwarm</h3>
+        <p>NexusSwarm is an autonomous warehouse management platform that brings inventory, orders, tasks and floor operations into one live view. Connected directly to Spring Boot REST APIs with MySQL persistence.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi" style="--kc:var(--amber)"><div class="kicon">▤</div><div class="klabel">Total SKUs</div><div class="kval">${s.totalSkus || state.inventory.length}</div><div class="kdelta up">▲ Live from Database</div></div>
+      <div class="kpi" style="--kc:var(--cyan)"><div class="kicon">▥</div><div class="klabel">Open Orders</div><div class="kval">${s.openOrders || state.orders.filter(o=>o.stage<4).length}</div><div class="kdelta">In active pipeline</div></div>
+      <div class="kpi" style="--kc:var(--red)"><div class="kicon">!</div><div class="klabel">Low-stock Alerts</div><div class="kval">${s.lowStockAlerts || lowItems.length}</div><div class="kdelta down">${s.criticalAlerts || 2} critical</div></div>
+      <div class="kpi" style="--kc:var(--green)"><div class="kicon">☑</div><div class="klabel">Staff On Floor</div><div class="kval">${s.staffOnFloor || 5}</div><div class="kdelta up">${s.completedTasks || 2} tasks completed</div></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-head"><h3>Order throughput — last 7 days</h3><span class="hint">UNITS / DAY</span></div>
+        <div class="bars" id="barsChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Recent activity</h3><span class="hint">LIVE REST AUDIT</span></div>
+        <ul class="activity">
+          ${(state.activities.length ? state.activities : [
+            {text:'<b>Alex Devon</b> connected to MySQL backend', color:'var(--amber)', createdAt:'Just now'},
+            {text:'Floor sync active across all 40 rack bays', color:'var(--green)', createdAt:'1 min ago'}
+          ]).slice(0,6).map(a=>`<li><span class="adot" style="--ac:${a.color || 'var(--cyan)'}"></span><span class="atext">${a.text}</span><span class="atime">${formatTime(a.createdAt)}</span></li>`).join('')}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-head"><h3>Reorder alerts</h3><span class="hint">${lowItems.length} ITEMS BELOW THRESHOLD</span></div>
+      <div class="alert-list">
+        ${lowItems.map(i=>`
+          <div class="alert-row">
+            <span class="az">${i.zone}-${i.rack}</span>
+            <span class="an">${i.name}<small>${i.skuCode} · ${i.category}</small></span>
+            <span class="aq">${i.quantity} / ${i.reorderThreshold} min</span>
+            <span class="badge ${i.status}">${(i.status+'').toUpperCase()==='CRIT'?'Critical':'Low'}</span>
+          </div>`).join('') || '<div class="empty-state">All inventory levels are healthy.</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function formatTime(t) {
+  if (!t) return 'Just now';
+  if (typeof t === 'string' && (t.includes('ago') || t.includes('now'))) return t;
+  try {
+    const d = new Date(t);
+    return isNaN(d.getTime()) ? t : d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  } catch(e) { return 'Just now'; }
+}
+
+function paintBars(){
+  const data = [62, 74, 58, 81, 69, 90, 77];
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const el = document.getElementById('barsChart');
+  if(!el) return;
+  const max = Math.max(...data);
+  el.innerHTML = data.map((v,i)=>`<div class="b"><div class="fill" style="height:${(v/max*120)}px"></div><div class="lbl">${days[i]}</div></div>`).join('');
+}
+
+function exportSummary(){
+  showToast('Exporting summary CSV from database...');
+  const csv = "SKU,Name,Category,Zone,Rack,Quantity,Threshold,Status\n" + 
+    state.inventory.map(i=>`"${i.skuCode}","${i.name}","${i.category}","${i.zone}","${i.rack}",${i.quantity},${i.reorderThreshold},"${i.status}"`).join("\n");
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'nexusswarm-inventory-report.csv';
+  a.click();
+  showToast('Report downloaded successfully');
+}
+
+/* ============================================================
+   VIEW: INVENTORY
+   ============================================================ */
+function renderInventory(){
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Stock control</div>
+        <div class="view-title">Inventory</div>
+        <div class="view-desc">Real-time stock levels by SKU, with zone/rack location and reorder thresholds.</div>
+      </div>
+      <button class="btn primary" onclick="openAddSkuModal()">+ Add SKU</button>
+    </div>
+
+    <div class="filter-row">
+      <button class="chip active" data-filter="all">All (${state.inventory.length})</button>
+      <button class="chip" data-filter="OK">In stock</button>
+      <button class="chip" data-filter="LOW">Low</button>
+      <button class="chip" data-filter="CRIT">Critical</button>
+      <div class="grow"></div>
+      <div class="mini-search">🔍<input id="invSearch" placeholder="Filter by name, SKU or zone…"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Location</th><th>Qty on hand</th><th>Reorder at</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function initInventoryFilters(){
+  let activeFilter='all', activeQuery='';
+  const paint=()=>{
+    const rows = state.inventory.filter(i=>{
+      const matchF = activeFilter==='all' || (i.status+'').toUpperCase() === activeFilter.toUpperCase();
+      const matchQ = (i.name + i.skuCode + i.category + i.zone).toLowerCase().includes(activeQuery.toLowerCase());
+      return matchF && matchQ;
+    });
+    const tbody = document.getElementById('invBody');
+    if (!tbody) return;
+    tbody.innerHTML = rows.length ? rows.map(i=>`
+      <tr>
+        <td class="mono strong" style="color:var(--amber);">${i.skuCode}</td>
+        <td class="strong">${i.name}</td>
+        <td>${i.category}</td>
+        <td class="mono">${i.zone} · ${i.rack}</td>
+        <td class="mono">${Number(i.quantity).toLocaleString()}</td>
+        <td class="mono">${i.reorderThreshold}</td>
+        <td><span class="badge ${i.status}">${(i.status+'').toUpperCase()==='OK'?'In stock':(i.status+'').toUpperCase()==='LOW'?'Low':'Critical'}</span></td>
+        <td>
+          <button class="btn ghost" style="padding:4px 8px;font-size:11.5px;" onclick="openEditSkuModal(${i.id})">Edit</button>
+          <button class="btn danger" style="padding:4px 8px;font-size:11.5px;margin-left:4px;" onclick="deleteSkuItem(${i.id})">Del</button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-faint);padding:30px;">No items match this filter.</td></tr>`;
+  };
+
+  document.querySelectorAll('#viewport .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      document.querySelectorAll('#viewport .chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter=chip.dataset.filter; paint();
+    });
+  });
+
+  const searchInput = document.getElementById('invSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', e=>{ activeQuery=e.target.value; paint(); });
+  }
+  paint();
+}
+
+function openAddSkuModal(){
+  document.getElementById('skuForm').reset();
+  document.getElementById('skuId').value = '';
+  document.getElementById('skuModalTitle').textContent = 'Add New SKU';
+  openModal('skuModal');
+}
+
+function openEditSkuModal(id){
+  const sku = state.inventory.find(i=>i.id===id);
+  if(!sku) return;
+  document.getElementById('skuId').value = sku.id;
+  document.getElementById('skuCode').value = sku.skuCode;
+  document.getElementById('skuCategory').value = sku.category;
+  document.getElementById('skuName').value = sku.name;
+  document.getElementById('skuZone').value = sku.zone;
+  document.getElementById('skuRack').value = sku.rack;
+  document.getElementById('skuQty').value = sku.quantity;
+  document.getElementById('skuReorder').value = sku.reorderThreshold;
+  document.getElementById('skuPrice').value = sku.unitPrice || 0;
+  document.getElementById('skuModalTitle').textContent = 'Edit SKU: ' + sku.skuCode;
+  openModal('skuModal');
+}
+
+async function handleSkuSubmit(e){
+  e.preventDefault();
+  const id = document.getElementById('skuId').value;
+  const data = {
+    skuCode: document.getElementById('skuCode').value.trim(),
+    name: document.getElementById('skuName').value.trim(),
+    category: document.getElementById('skuCategory').value.trim(),
+    zone: document.getElementById('skuZone').value.trim().toUpperCase(),
+    rack: document.getElementById('skuRack').value.trim().toUpperCase(),
+    quantity: parseInt(document.getElementById('skuQty').value, 10),
+    reorderThreshold: parseInt(document.getElementById('skuReorder').value, 10),
+    unitPrice: parseFloat(document.getElementById('skuPrice').value) || 0
+  };
+
+  try {
+    if (id) {
+      await api(`/inventory/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+      showToast(`SKU ${data.skuCode} updated in MySQL`);
+    } else {
+      await api('/inventory', { method: 'POST', body: JSON.stringify(data) });
+      showToast(`SKU ${data.skuCode} created successfully`);
+    }
+    closeModal('skuModal');
+    await navigate('inventory');
+  } catch(err) {
+    showToast('Failed to save SKU: ' + err.message);
+  }
+}
+
+async function deleteSkuItem(id){
+  if (!confirm('Are you sure you want to delete this SKU from MySQL?')) return;
+  try {
+    await api(`/inventory/${id}`, { method: 'DELETE' });
+    showToast('SKU deleted');
+    await navigate('inventory');
+  } catch(err) {
+    showToast('Error deleting SKU: ' + err.message);
+  }
+}
+
+/* ============================================================
+   VIEW: ORDERS
+   ============================================================ */
+function renderOrders(){
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Fulfilment</div>
+        <div class="view-title">Orders</div>
+        <div class="view-desc">Track every order from placement through dispatch.</div>
+      </div>
+      <button class="btn primary" onclick="openModal('orderModal')">+ Create Order</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Value</th><th>Pipeline Stage</th><th>ETA</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.orders.map(o=>`
+            <tr>
+              <td class="strong mono" style="color:var(--cyan);">${o.orderNumber}</td>
+              <td class="strong">${o.customerName}</td>
+              <td class="mono">${o.totalItems}</td>
+              <td class="mono">${o.totalValue}</td>
+              <td>${pipelineHTML(o.stage)}</td>
+              <td class="mono" style="color:${o.stage===4?'var(--green)':'var(--text-dim)'}">${o.eta}</td>
+              <td>
+                ${o.stage < 4 ? `<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="advanceOrder(${o.id})">Advance ➔</button>` : `<span class="badge ok">Fulfilled</span>`}
+                <button class="btn danger" style="padding:4px 8px;font-size:11.5px;margin-left:4px;" onclick="deleteOrder(${o.id})">&times;</button>
+              </td>
+            </tr>`).join('') || `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-faint);">No orders in system.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function pipelineHTML(stage){
+  return `<div class="pipeline">${STAGES.map((s,i)=>`
+    <div class="step"><div class="pdot ${i<=stage?'done':''}"></div><span class="plabel">${s}</span></div>
+    ${i<STAGES.length-1?`<div class="pline ${i<stage?'done':''}"></div>`:''}
+  `).join('')}</div>`;
+}
+
+async function advanceOrder(id){
+  try {
+    const res = await api(`/orders/${id}/advance`, { method: 'PUT' });
+    showToast(`Order ${res.orderNumber} advanced to ${STAGES[res.stage]}`);
+    await navigate('orders');
+  } catch(err) {
+    showToast('Failed to advance order: ' + err.message);
+  }
+}
+
+async function deleteOrder(id){
+  if (!confirm('Delete this order?')) return;
+  try {
+    await api(`/orders/${id}`, { method: 'DELETE' });
+    showToast('Order removed');
+    await navigate('orders');
+  } catch(err) {
+    showToast('Error removing order: ' + err.message);
+  }
+}
+
+async function handleOrderSubmit(e){
+  e.preventDefault();
+  const data = {
+    customerName: document.getElementById('orderCustomer').value.trim(),
+    totalItems: parseInt(document.getElementById('orderItems').value, 10),
+    totalValue: document.getElementById('orderValue').value.trim(),
+    eta: document.getElementById('orderEta').value.trim(),
+    stage: 0
+  };
+
+  try {
+    const res = await api('/orders', { method: 'POST', body: JSON.stringify(data) });
+    showToast(`Created order ${res.orderNumber}`);
+    closeModal('orderModal');
+    document.getElementById('orderForm').reset();
+    await navigate('orders');
+  } catch(err) {
+    showToast('Failed to create order: ' + err.message);
+  }
+}
+
+/* ============================================================
+   VIEW: TASKS (Kanban)
+   ============================================================ */
+function renderTasks(){
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Floor operations</div>
+        <div class="view-title">Tasks</div>
+        <div class="view-desc">Assigned work across the floor. Click a card to move it to the next stage.</div>
+      </div>
+      <button class="btn primary" onclick="openModal('taskModal')">+ Assign task</button>
+    </div>
+    <div class="board" id="board"></div>
+  </div>`;
+}
+
+function initTasks(){ paintBoard(); }
+
+function paintBoard(){
+  const cols=[['TODO','To do'],['DOING','In progress'],['DONE','Done']];
+  const board=document.getElementById('board');
+  if(!board) return;
+  board.innerHTML = cols.map(([key,label])=>{
+    const items=state.tasks.filter(t=>(t.status+'').toUpperCase()===key);
+    const pc = key==='TODO'?'var(--red)':key==='DOING'?'var(--orange)':'var(--green)';
+    return `<div>
+      <div class="col-head"><h4>${label}</h4><span class="count">${items.length}</span></div>
+      <div class="taskcol">
+        ${items.map(t=>`
+          <div class="taskcard" style="--pc:${pc}" onclick="advanceTaskItem(${t.id})">
+            <div class="ttitle">${t.title}</div>
+            <div class="tmeta"><span class="tzone">${t.zone}</span><span>${t.priority} priority</span></div>
+            <div class="thint">${t.assignedTo || 'Unassigned'} — click to advance ➔</div>
+          </div>`).join('') || '<div class="empty-state" style="padding:14px;">Nothing here</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function advanceTaskItem(id){
+  try {
+    const res = await api(`/tasks/${id}/advance`, { method: 'PUT' });
+    showToast(`Task "${res.title}" updated to ${res.status}`);
+    await navigate('tasks');
+  } catch(err) {
+    showToast('Failed to update task: ' + err.message);
+  }
+}
+
+async function handleTaskSubmit(e){
+  e.preventDefault();
+  const data = {
+    title: document.getElementById('taskTitle').value.trim(),
+    zone: document.getElementById('taskZone').value.trim().toUpperCase(),
+    priority: document.getElementById('taskPriority').value,
+    status: 'TODO',
+    assignedTo: document.getElementById('taskAssignee').value
+  };
+
+  try {
+    await api('/tasks', { method: 'POST', body: JSON.stringify(data) });
+    showToast(`Task assigned to ${data.assignedTo}`);
+    closeModal('taskModal');
+    document.getElementById('taskForm').reset();
+    await navigate('tasks');
+  } catch(err) {
+    showToast('Failed to create task: ' + err.message);
+  }
+}
+
+/* ============================================================
+   VIEW: WAREHOUSE MAP
+   ============================================================ */
+function renderMap(){
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Locate stock</div>
+        <div class="view-title">Warehouse Map</div>
+        <div class="view-desc">Every rack, colour-coded by stock health. Click a cell to see what's stored there.</div>
+      </div>
+    </div>
+    <div class="map-shell">
+      <div>
+        <div class="floor-zones" id="floorGrid"></div>
+        <div class="legend">
+          <div class="li"><span class="sw" style="background:var(--green)"></span>In stock</div>
+          <div class="li"><span class="sw" style="background:var(--orange)"></span>Low</div>
+          <div class="li"><span class="sw" style="background:var(--red)"></span>Critical</div>
+          <div class="li"><span class="sw" style="background:var(--surface-3)"></span>Empty bay</div>
+        </div>
+      </div>
+      <div class="detail-panel" id="mapDetail">
+        <div class="empty-state">Select any rack cell on the floor grid to inspect real-time database details.</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function initMap(){
+  const grid=document.getElementById('floorGrid');
+  if(!grid) return;
+  const zones={};
+  state.racks.forEach(c=>{
+    const z=c.code[0];
+    (zones[z]=zones[z]||[]).push(c);
+  });
+  grid.innerHTML = Object.keys(zones).sort().map(z=>{
+    const cells=zones[z];
+    const flagged=cells.filter(c=>c.status==='low'||c.status==='crit').length;
+    return `
+    <div class="zone-row">
+      <div class="zone-row-head">
+        <span class="zname">Zone ${z}</span>
+        <span class="zsub">${cells.length} racks</span>
+        <span class="zflag ${flagged?'warn':'clear'}">${flagged? flagged+' need attention' : 'all clear'}</span>
+      </div>
+      <div class="zone-cells">
+        ${cells.map(c=>`<div class="rackcell ${c.status}" data-code="${c.code}" title="${c.code}">${c.code}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.rackcell').forEach(cell=>{
+    cell.addEventListener('click', async ()=>{
+      grid.querySelectorAll('.rackcell').forEach(x=>x.classList.remove('selected'));
+      cell.classList.add('selected');
+      const code=cell.dataset.code;
+      try {
+        const details = await api(`/warehouse/racks/${code}`);
+        const statusLabel = {ok:'Healthy',low:'Low stock',crit:'Critical',empty:'Empty bay'}[details.status] || details.status;
+        const matchingSkus = details.skus || [];
+        document.getElementById('mapDetail').innerHTML = `
+          <div class="dzone">Rack ${details.code}</div>
+          <div class="dname">${statusLabel} · Zone ${details.zone}</div>
+          <div class="drow"><span>Units Stored</span><b>${details.unitsStored} / ${details.capacity}</b></div>
+          <div class="drow"><span>Status</span><b><span class="badge ${details.status==='empty'?'low':details.status}">${statusLabel}</span></b></div>
+          <div class="drow"><span>Last Counted</span><b>${details.lastCounted || 'Today'}</b></div>
+          <div style="margin-top:14px;font-size:12px;font-family:var(--font-mono);color:var(--text-faint);text-transform:uppercase;">Stored SKUs in Zone</div>
+          <div style="margin-top:8px;max-height:140px;overflow-y:auto;">
+            ${matchingSkus.length ? matchingSkus.map(s=>`
+              <div style="padding:6px 0;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;font-size:12px;">
+                <span><b>${s.skuCode}</b> ${s.name}</span>
+                <span class="mono">${s.quantity} units</span>
+              </div>`).join('') : '<div style="color:var(--text-faint);font-size:12px;padding:8px 0;">No SKUs mapped directly.</div>'}
+          </div>
+        `;
+      } catch(e) {
+        showToast('Failed to load rack info');
+      }
+    });
+  });
+}
+
+/* ============================================================
+   VIEW: REPORTS
+   ============================================================ */
+const renderReports = guard(['admin','manager'], ()=>{
+  const r = state.reports || { totalSkus:10, inStockPercent:62, lowStockPercent:22, critStockPercent:16, topMovers:[], staffCompletion:[] };
+  return `
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Performance</div>
+        <div class="view-title">Reports</div>
+        <div class="view-desc">Aggregate view of stock health and fulfilment performance.</div>
+      </div>
+      <button class="btn primary" onclick="exportSummary()">⭳ Download CSV Report</button>
+    </div>
+    <div class="report-grid">
+      <div class="card" style="display:flex;align-items:center;gap:22px;">
+        <div class="donut" style="background:conic-gradient(var(--green) 0 ${r.inStockPercent}%, var(--orange) ${r.inStockPercent}% ${r.inStockPercent+r.lowStockPercent}%, var(--red) ${r.inStockPercent+r.lowStockPercent}% 100%);">
+          <span>${r.totalSkus || state.inventory.length}</span>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Stock health split</div>
+          <div class="drow" style="border:none;padding:4px 0;color:var(--text-dim);font-size:12.5px;"><span style="color:var(--green)">●</span>&nbsp; In stock — ${r.inStockPercent}%</div>
+          <div class="drow" style="border:none;padding:4px 0;color:var(--text-dim);font-size:12.5px;"><span style="color:var(--orange)">●</span>&nbsp; Low — ${r.lowStockPercent}%</div>
+          <div class="drow" style="border:none;padding:4px 0;color:var(--text-dim);font-size:12.5px;"><span style="color:var(--red)">●</span>&nbsp; Critical — ${r.critStockPercent}%</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Fulfilment speed</h3><span class="hint">AVG HOURS</span></div>
+        <div class="bars" id="barsChart2"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Top movers this week</h3></div>
+        <table><tbody>
+          ${(r.topMovers && r.topMovers.length ? r.topMovers : state.inventory.slice(0,4).map(i=>({name:i.name, units:240}))).map(i=>`
+            <tr><td class="strong" style="padding:8px 0;border:none;">${i.name}</td><td class="mono" style="padding:8px 0;border:none;text-align:right;color:var(--cyan)">${i.units} units</td></tr>
+          `).join('')}
+        </tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Staff task completion</h3></div>
+        <table><tbody>
+          ${(r.staffCompletion && r.staffCompletion.length ? r.staffCompletion : [
+            {name:'Jordan Cole', rate:'94%'},
+            {name:'Sam Ruiz', rate:'88%'},
+            {name:'Priya Nair (Mgr)', rate:'Oversight'}
+          ]).map(s=>`
+            <tr><td style="padding:8px 0;border:none;">${s.name}</td><td style="padding:8px 0;border:none;text-align:right;color:var(--green)">${s.rate}</td></tr>
+          `).join('')}
+        </tbody></table>
+      </div>
+    </div>
+  </div>`;
+});
+
+function paintReportCharts(){
+  setTimeout(()=>{
+    const el=document.getElementById('barsChart2');
+    if(!el) return;
+    const data=[3.2,2.8,4.1,2.4,3.6,2.1,1.9];
+    const max=Math.max(...data);
+    el.innerHTML = data.map((v,i)=>`<div class="b"><div class="fill" style="height:${(v/max*120)}px;background:linear-gradient(180deg, var(--amber), color-mix(in srgb, var(--amber) 40%, transparent))"></div><div class="lbl">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</div></div>`).join('');
+  }, 10);
+}
+
+/* ============================================================
+   VIEW: USERS (Admin only)
+   ============================================================ */
+const renderUsers = guard(['admin'], ()=>`
+  <div class="view">
+    <div class="view-head">
+      <div>
+        <div class="view-eyebrow">Access control</div>
+        <div class="view-title">Users &amp; Roles</div>
+        <div class="view-desc">Manage who can see and do what, enforced through role-based access control.</div>
+      </div>
+      <button class="btn primary" onclick="openAddUserModal()">+ Invite user</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${state.users.map(u=>`
+            <tr>
+              <td class="strong">${u.name}</td>
+              <td class="mono">${u.email}</td>
+              <td><span class="badge role-${(u.role+'').toLowerCase()}">${u.role}</span></td>
+              <td>${(u.status+'').toUpperCase()==='ACTIVE'?'<span class="badge ok">Active</span>':'<span class="badge low">Invited</span>'}</td>
+              <td>
+                <button class="btn ghost" style="padding:6px 12px;font-size:12px;" onclick="openEditUserModal(${u.id})">Edit</button>
+                <button class="btn danger" style="padding:6px 10px;font-size:12px;margin-left:4px;" onclick="deleteUserItem(${u.id})">&times;</button>
+              </td>
+            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-faint);">No users found.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`);
+
+function openAddUserModal(){
+  document.getElementById('userForm').reset();
+  document.getElementById('userId').value = '';
+  document.getElementById('userModalTitle').textContent = 'Invite Team Member';
+  openModal('userModal');
+}
+
+function openEditUserModal(id){
+  const u = state.users.find(x=>x.id===id);
+  if(!u) return;
+  document.getElementById('userId').value = u.id;
+  document.getElementById('userName').value = u.name;
+  document.getElementById('userEmail').value = u.email;
+  document.getElementById('userRole').value = u.role;
+  document.getElementById('userStatus').value = u.status;
+  document.getElementById('userModalTitle').textContent = 'Edit User: ' + u.name;
+  openModal('userModal');
+}
+
+async function handleUserSubmit(e){
+  e.preventDefault();
+  const id = document.getElementById('userId').value;
+  const data = {
+    name: document.getElementById('userName').value.trim(),
+    email: document.getElementById('userEmail').value.trim().toLowerCase(),
+    role: document.getElementById('userRole').value,
+    status: document.getElementById('userStatus').value
+  };
+
+  try {
+    if (id) {
+      await api(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+      showToast(`User ${data.name} updated`);
+    } else {
+      await api('/users', { method: 'POST', body: JSON.stringify(data) });
+      showToast(`User ${data.name} invited`);
+    }
+    closeModal('userModal');
+    await navigate('users');
+  } catch(err) {
+    showToast('Failed to save user: ' + err.message);
+  }
+}
+
+async function deleteUserItem(id){
+  if (!confirm('Are you sure you want to remove this user?')) return;
+  try {
+    await api(`/users/${id}`, { method: 'DELETE' });
+    showToast('User deleted');
+    await navigate('users');
+  } catch(err) {
+    showToast('Failed to delete user: ' + err.message);
+  }
+}
+
+/* ============================================================
+   GLOBAL SEARCH & MODAL HELPERS & TOAST
+   ============================================================ */
+const RENDER = {
+  dashboard: renderDashboard,
+  inventory: renderInventory,
+  orders: guard(['admin','manager'], renderOrders),
+  tasks: renderTasks,
+  map: renderMap,
+  reports: renderReports,
+  users: renderUsers
+};
+
+function handleGlobalSearch(q){
+  if(!q) return;
+  const hit = state.inventory.find(i=>i.skuCode.toLowerCase()===q.toLowerCase() || i.name.toLowerCase().includes(q.toLowerCase()));
+  if(hit) showToast(`Found SKU: ${hit.skuCode} in Zone ${hit.zone}-${hit.rack} (${hit.quantity} on hand)`);
+}
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// Initialize on page load
+fetchAllData();
+</script>
+</body>
+</html>
